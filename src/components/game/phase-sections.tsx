@@ -261,7 +261,9 @@ export function DealSection({
 
       <div className="deal__meta">
         <p className="kicker">{showCard ? text.cardFor : text.passPhoneTo}</p>
-        <h2 className="deal__name">{revealPlayerName}</h2>
+        <h2 className="deal__name" style={fitLongestWord(revealPlayerName)}>
+          {revealPlayerName}
+        </h2>
       </div>
 
       <div className={`flip ${showCard ? "is-flipped" : ""}`}>
@@ -372,7 +374,9 @@ export function PointSection({ text, starterName, onTick, onShowResult }: PointS
               <MessagesSquare size={34} />
             </span>
             <p className="kicker">{text.talkKicker}</p>
-            <h2 className="point__title">{text.talkTitle(starterName)}</h2>
+            <h2 className="point__title" style={fitLongestWord(starterName)}>
+              {text.talkTitle(starterName)}
+            </h2>
             <p className="point__instruction">{text.talkInstruction}</p>
           </>
         ) : (

@@ -98,6 +98,7 @@ input {
 
 .app {
   min-height: 100dvh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   display: flex;
   justify-content: center;
   background: var(--bg);
@@ -107,9 +108,9 @@ input {
   width: min(33rem, 100%);
   padding:
     calc(env(safe-area-inset-top) + 1.15rem)
-    calc(env(safe-area-inset-right) + 1rem)
+    1rem
     0
-    calc(env(safe-area-inset-left) + 1rem);
+    1rem;
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
@@ -145,6 +146,7 @@ input {
   color: var(--muted);
   line-height: 1.35;
   margin-top: 0.15rem;
+  text-wrap: balance;
 }
 
 .lang-code {
@@ -424,7 +426,10 @@ input {
 
 .deal__name {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 10vw, 2.6rem);
+  font-size: min(
+    clamp(2rem, 10vw, 2.6rem),
+    calc((min(100vw, 33rem) - 2rem) / (var(--longest-word, 1) * 0.6))
+  );
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -433,7 +438,8 @@ input {
 
 .flip {
   perspective: 1400px;
-  height: clamp(18rem, 48dvh, 26rem);
+  /* flex: 1 alone collapses the card when the viewport is short, e.g. in landscape */
+  min-height: 15rem;
   flex: 1;
 }
 
@@ -597,7 +603,10 @@ input {
 
 .point__title {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 10.5vw, 2.8rem);
+  font-size: min(
+    clamp(2.1rem, 10.5vw, 2.8rem),
+    calc((min(100vw, 33rem) - 3rem) / (var(--longest-word, 1) * 0.6))
+  );
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -700,6 +709,10 @@ input {
   text-align: center;
 }
 
+.dialog:focus {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: rgba(4, 7, 14, 0.72);
 }
@@ -735,6 +748,22 @@ input {
   /* iOS Safari tints its toolbar from the sticky element at the viewport's bottom edge.
      Keep this a solid color, with space below the button, or it picks up the button's color. */
   background-color: var(--bg);
+  /* Covers the hairline of content that subpixel rounding can leave below the bar */
+  box-shadow: 0 2px 0 var(--bg);
+}
+
+/* While typing on a touch keyboard, let the bar scroll away instead of riding on top of it */
+@media (pointer: coarse) {
+  .phase:has(.ui-input:focus) .action-bar {
+    position: relative;
+  }
+}
+
+/* On short screens a pinned bar would hide most of the content */
+@media (max-height: 26rem) {
+  .action-bar {
+    position: relative;
+  }
 }
 
 .action-bar::before {
@@ -809,8 +838,10 @@ input {
   box-shadow: 0 4px 0 var(--accent-edge);
 }
 
-.ui-button--default:not(:disabled):hover {
-  background: var(--accent-hover);
+@media (hover: hover) {
+  .ui-button--default:not(:disabled):hover {
+    background: var(--accent-hover);
+  }
 }
 
 .ui-button--default:not(:disabled):active {
@@ -830,9 +861,11 @@ input {
   background: var(--surface);
 }
 
-.ui-button--secondary:not(:disabled):hover,
-.ui-button--ghost:not(:disabled):hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .ui-button--secondary:not(:disabled):hover,
+  .ui-button--ghost:not(:disabled):hover {
+    background: var(--surface-hover);
+  }
 }
 
 .ui-button--quiet {
@@ -840,9 +873,11 @@ input {
   background: transparent;
 }
 
-.ui-button--quiet:not(:disabled):hover {
-  color: var(--text);
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .ui-button--quiet:not(:disabled):hover {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
 }
 
 .ui-button--ghost:disabled,
