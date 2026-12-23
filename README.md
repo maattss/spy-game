@@ -7,7 +7,7 @@ Et kjapt og intenst sosialt deduksjonsspill for én telefon — perfekt for venn
 🌐 **[spionspill.lol](https://spionspill.lol)**
 
 <p>
-  <img src="docs/oppsett.png" alt="Oppsett av spillere, spioner og lokasjonspakker" width="260">
+  <img src="docs/oppsett.png" alt="Oppsett av spillere og spioner" width="260">
   <img src="docs/kort.png" alt="Telefonen gis videre til neste spiller før kortet vises" width="260">
 </p>
 
