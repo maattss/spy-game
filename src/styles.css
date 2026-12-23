@@ -741,7 +741,8 @@ input {
   content: "";
   position: absolute;
   inset: auto 0 100%;
-  height: 1.5rem;
+  /* Same as the .phase gap, so it never covers content at rest */
+  height: 0.85rem;
   background: linear-gradient(to top, var(--bg), transparent);
   pointer-events: none;
 }
