@@ -15,6 +15,8 @@ export function QuitDialog({ text, onCancel, onConfirm }: QuitDialogProps) {
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Safari draws a focus ring on the first button otherwise, even after a tap
+    dialog?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -22,6 +24,7 @@ export function QuitDialog({ text, onCancel, onConfirm }: QuitDialogProps) {
     <dialog
       ref={ref}
       className="dialog"
+      tabIndex={-1}
       aria-labelledby="quit-title"
       onCancel={(event) => {
         event.preventDefault();
