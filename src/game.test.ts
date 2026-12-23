@@ -157,10 +157,18 @@ describe("innhold og tekst", () => {
     );
   });
 
+  it.each(PACKS)("har 50 unike lokasjoner på begge språk i $id", ({ locations }) => {
+    for (const locale of ["nb", "en"] as const) {
+      const names = locations.map((location) => location.name[locale].trim().toLowerCase());
+      expect(names).not.toContain("");
+      expect(new Set(names).size).toBe(50);
+    }
+  });
+
   it("avslutter runden med at alle peker ut spionen", () => {
-    expect(COPY.nb.pointTitle).toBe("Pek ut spionen");
-    expect(COPY.nb.pointInstruction).toContain("peker samtidig");
-    expect(COPY.en.pointTitle).toBe("Point out the spy");
+    expect(COPY.nb.talkTitle("Kari")).toBe("Kari begynner");
+    expect(COPY.nb.talkInstruction).toContain("peker samtidig");
+    expect(COPY.en.talkTitle("Kari")).toBe("Kari goes first");
   });
 
   it("har ingen tekst for avstemning i appen", () => {

@@ -1,6 +1,14 @@
 import { PACKS } from "./content";
 import type { Assignment, LocationCard, Player, RoundState } from "./types";
 
+export const MIN_PLAYER_COUNT = 3;
+export const MAX_PLAYER_COUNT = 12;
+
+/** Spies may make up at most half the group; beyond that there is nobody left to fool. */
+export function getMaxSpyCount(playerCount: number): number {
+  return Math.max(1, Math.floor(playerCount / 2));
+}
+
 interface CreateRoundInput {
   players: Player[];
   selectedPackIds: string[];
