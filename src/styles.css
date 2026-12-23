@@ -108,7 +108,7 @@ input {
   padding:
     calc(env(safe-area-inset-top) + 1.15rem)
     calc(env(safe-area-inset-right) + 1rem)
-    calc(env(safe-area-inset-bottom) + 1rem)
+    0
     calc(env(safe-area-inset-left) + 1rem);
   display: flex;
   flex-direction: column;
@@ -728,12 +728,23 @@ input {
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin-top: auto;
-  padding-top: 0.85rem;
-  padding-bottom: 0.3rem;
+  margin: auto -1rem 0;
+  padding: 0.35rem 1rem calc(env(safe-area-inset-bottom) + 1.1rem);
   display: grid;
   gap: 0.45rem;
-  background: linear-gradient(to top, var(--bg) 40%, transparent);
+  /* iOS Safari tints its toolbar from the sticky element at the viewport's bottom edge.
+     Keep this a solid color, with space below the button, or it picks up the button's color. */
+  background-color: var(--bg);
+}
+
+.action-bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  /* Same as the .phase gap, so it never covers content at rest */
+  height: 0.85rem;
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
 }
 
 /* ---------- controls ---------- */
