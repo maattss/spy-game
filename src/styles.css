@@ -1,14 +1,13 @@
-@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap");
-
 :root {
   --r-xl: 1.5rem;
   --r-lg: 1.15rem;
   --r-md: 0.9rem;
   --r-sm: 0.65rem;
-  --font-display: "Nunito", system-ui, sans-serif;
-  --font-body: "Nunito", system-ui, sans-serif;
-  --agent: #0f9b78;
-  --spy: #f2484e;
+  --font-display: "Nunito Variable", system-ui, sans-serif;
+  --font-body: "Nunito Variable", system-ui, sans-serif;
+  --agent: #0b7d61;
+  --spy: #d92f3c;
+  --dot: #f2484e;
   --on-role: #ffffff;
 }
 
@@ -138,7 +137,7 @@ input {
 }
 
 .brand__dot {
-  color: var(--spy);
+  color: var(--dot);
 }
 
 .brand__tagline {
@@ -146,6 +145,10 @@ input {
   color: var(--muted);
   line-height: 1.35;
   margin-top: 0.15rem;
+}
+
+.lang-code {
+  font-size: 0.82rem;
 }
 
 .topbar__controls {
@@ -230,6 +233,40 @@ input {
 }
 
 /* ---------- rules ---------- */
+
+.rules-card__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.9rem 1.1rem;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rules-card__summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules-card__summary:focus-visible {
+  outline: 3px solid var(--selected);
+  outline-offset: -3px;
+  border-radius: var(--r-xl);
+}
+
+.rules-card__chevron {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 180ms ease;
+}
+
+.rules-card[open] .rules-card__chevron {
+  transform: rotate(180deg);
+}
+
+.rules-card .ui-card__content {
+  padding-top: 0.1rem;
+}
 
 .rules {
   list-style: none;
@@ -435,16 +472,17 @@ input {
   -webkit-tap-highlight-color: transparent;
 }
 
-.flip__seal {
-  width: 5rem;
-  height: 5rem;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: var(--accent-ink);
-  background: var(--accent);
-  margin-bottom: 0.5rem;
+.flip__mark {
+  margin-bottom: 0.9rem;
   animation: bob 2.4s ease-in-out infinite;
+}
+
+.spy-mark {
+  display: block;
+}
+
+.spy-mark__dot {
+  fill: var(--dot);
 }
 
 @keyframes bob {
@@ -510,7 +548,10 @@ input {
 
 .role__location {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 10.5vw, 2.8rem);
+  font-size: min(
+    clamp(2.1rem, 10.5vw, 2.8rem),
+    calc((min(100vw, 33rem) - 4.6rem) / (var(--longest-word, 1) * 0.6))
+  );
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -589,83 +630,96 @@ input {
 
 .reveal {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.2rem;
   justify-items: center;
+  align-content: center;
   text-align: center;
-  padding: 1.5rem 1.1rem 1.7rem;
+  padding: 1.6rem 1.1rem 1.8rem;
   border-radius: var(--r-xl);
   background: var(--surface);
 }
 
-.reveal__label {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--muted);
+.reveal--spy {
+  color: var(--on-role);
+  background: var(--spy);
 }
 
-.reveal__location {
+.reveal--location {
+  min-height: 12.5rem;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+.reveal--location.is-shown {
+  color: var(--on-role);
+  background: var(--agent);
+}
+
+.reveal__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.reveal__value {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 10.5vw, 2.8rem);
+  font-size: min(
+    clamp(2.1rem, 10.5vw, 2.8rem),
+    calc((min(100vw, 33rem) - 4.6rem) / (var(--longest-word, 1) * 0.6))
+  );
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.1;
   letter-spacing: -0.02em;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-.reveal__spies {
-  margin-top: 0.9rem;
-  padding: 0.55rem 1.1rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  color: var(--on-role);
-  background: var(--spy);
+.reveal__value.is-long {
+  font-size: 1.6rem;
 }
 
-.reveal__spies strong {
+.reveal__value--hidden {
+  color: var(--muted);
+}
+
+.reveal__note {
+  max-width: 22rem;
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ---------- dialog ---------- */
+
+.dialog {
+  width: min(22rem, calc(100% - 2rem));
+  padding: 1.4rem 1.25rem 1.1rem;
+  border: 0;
+  border-radius: var(--r-xl);
+  color: var(--text);
+  background: var(--surface);
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgba(4, 7, 14, 0.72);
+}
+
+.dialog__title {
+  font-size: 1.35rem;
   font-weight: 900;
 }
 
-.roles {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.roles__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.7rem;
-  padding: 0.75rem 0.95rem;
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.roles__name {
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.roles__tag {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 800;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
+.dialog__body {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
   color: var(--muted);
-  background: var(--surface-hover);
 }
 
-.roles__row.is-spy {
-  color: var(--on-role);
-  background: var(--spy);
-}
-
-.roles__row.is-spy .roles__tag {
-  color: var(--spy);
-  background: var(--on-role);
+.dialog__actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
 }
 
 /* ---------- action bar ---------- */

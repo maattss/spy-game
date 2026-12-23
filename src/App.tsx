@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Languages, Moon, Sun } from "lucide-react";
+import { Moon, Sun, X } from "lucide-react";
 import { PACKS } from "./content";
 import { COPY } from "./copy";
-import { createRound, getLocationKey } from "./game";
+import { createRound, getLocationKey, getMaxSpyCount, MAX_PLAYER_COUNT, MIN_PLAYER_COUNT } from "./game";
+import { loadGame, saveGame } from "./storage";
 import type { GamePhase, Locale, Player, RoundState } from "./types";
 import { Button } from "./components/ui/button";
 import { DealSection, PointSection, ResultSection, SetupSection } from "./components/game/phase-sections";
+import { QuitDialog } from "./components/game/quit-dialog";
 
 const DEFAULT_PLAYER_COUNT = 4;
-const MIN_PLAYER_COUNT = 3;
-const MAX_PLAYER_COUNT = 12;
 const THEME_STORAGE_KEY = "spy-theme";
 const USED_LOCATIONS_STORAGE_KEY_PREFIX = "spy-used-locations-";
 const DEFAULT_PACK_IDS = [PACKS[0]?.id ?? "classic"];
@@ -37,8 +37,11 @@ function getInitialTheme(): Theme {
     return "dark";
   }
 
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return storedTheme === "light" ? "light" : "dark";
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
 }
 
 function usedLocationsStorageKey(packIds: string[]): string {
@@ -76,23 +79,27 @@ function saveUsedLocationKeys(packIds: string[], keys: string[]): void {
 }
 
 export function App() {
-  const [locale, setLocale] = useState<Locale>("nb");
+  const [saved] = useState(loadGame);
+  const [locale, setLocale] = useState<Locale>(saved?.locale ?? "nb");
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
-  const [players, setPlayers] = useState<Player[]>(buildDefaultPlayers);
-  const [selectedPackIds, setSelectedPackIds] = useState<string[]>(() => DEFAULT_PACK_IDS);
-  const [spyCount, setSpyCount] = useState(1);
-  const [nextStarterPlayerIndex, setNextStarterPlayerIndex] = useState(0);
-  const [usedLocationKeys, setUsedLocationKeys] = useState<string[]>(() => loadUsedLocationKeys(DEFAULT_PACK_IDS));
+  const [players, setPlayers] = useState<Player[]>(() => saved?.players ?? buildDefaultPlayers());
+  const [selectedPackIds, setSelectedPackIds] = useState<string[]>(saved?.selectedPackIds ?? DEFAULT_PACK_IDS);
+  const [spyCount, setSpyCount] = useState(saved?.spyCount ?? 1);
+  const [nextStarterPlayerIndex, setNextStarterPlayerIndex] = useState(saved?.nextStarterPlayerIndex ?? 0);
+  const [usedLocationKeys, setUsedLocationKeys] = useState<string[]>(() => loadUsedLocationKeys(selectedPackIds));
+  const [hasPlayed, setHasPlayed] = useState(saved?.hasPlayed ?? false);
 
-  const [phase, setPhase] = useState<GamePhase>("setup");
-  const [round, setRound] = useState<RoundState | null>(null);
+  const [phase, setPhase] = useState<GamePhase>(saved?.phase ?? "setup");
+  const [round, setRound] = useState<RoundState | null>(saved?.round ?? null);
 
-  const [revealIndex, setRevealIndex] = useState(0);
+  const [revealIndex, setRevealIndex] = useState(saved?.revealIndex ?? 0);
   const [showCard, setShowCard] = useState(false);
+  const [isQuitting, setIsQuitting] = useState(false);
 
   const text = COPY[locale];
-  const maxSpyCount = Math.max(1, players.length - 1);
+  const maxSpyCount = getMaxSpyCount(players.length);
+  const isMidRound = phase === "deal" || phase === "point";
 
   const canStartGame =
     players.length >= MIN_PLAYER_COUNT && selectedPackIds.length > 0 && spyCount >= 1 && spyCount <= maxSpyCount;
@@ -183,6 +190,7 @@ export function App() {
     setRound(createdRound);
     setUsedLocationKeys(nextUsedLocationKeys);
     saveUsedLocationKeys(selectedPackIds, nextUsedLocationKeys);
+    setHasPlayed(true);
     setPhase("deal");
     setRevealIndex(createdRound.starterPlayerIndex);
     setShowCard(false);
@@ -212,6 +220,7 @@ export function App() {
 
   function endToSetup() {
     setPhase("setup");
+    setIsQuitting(false);
     setRound(null);
     setShowCard(false);
   }
@@ -226,15 +235,40 @@ export function App() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Storage is best-effort
+    }
     const themeColor = theme === "dark" ? "#090f1b" : "#eef2fa";
     document.querySelector("meta[name='theme-color']")?.setAttribute("content", themeColor);
   }, [theme]);
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  // Survive reloads: phones often discard the tab while the group is talking.
+  useEffect(() => {
+    saveGame({
+      locale,
+      players,
+      selectedPackIds,
+      spyCount,
+      nextStarterPlayerIndex,
+      hasPlayed,
+      phase,
+      round,
+      revealIndex,
+    });
+  }, [locale, players, selectedPackIds, spyCount, nextStarterPlayerIndex, hasPlayed, phase, round, revealIndex]);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [phase]);
+
   return (
     <main className="app">
-      <div className="app__glow" aria-hidden="true" />
-
       <div className="app__inner">
         <header className="topbar">
           <div className="brand">
@@ -242,30 +276,46 @@ export function App() {
               <h1 className="brand__title">
                 spy<span className="brand__dot">.</span>
               </h1>
-              <p className="brand__tagline">{text.tagline}</p>
+              {phase === "setup" && <p className="brand__tagline">{text.tagline}</p>}
             </div>
           </div>
 
           <div className="topbar__controls">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              onClick={toggleLocale}
-              aria-label={`${text.languageLabel}: ${locale === "nb" ? text.english : text.norwegian}`}
-            >
-              <Languages size={16} />
-            </Button>
+            {isMidRound ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                onClick={() => setIsQuitting(true)}
+                aria-label={text.quit}
+              >
+                <X size={18} />
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  onClick={toggleLocale}
+                  aria-label={`${text.languageLabel}: ${locale === "nb" ? text.english : text.norwegian}`}
+                >
+                  <span className="lang-code" aria-hidden="true">
+                    {locale === "nb" ? "EN" : "NO"}
+                  </span>
+                </Button>
 
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={`${text.themeLabel}: ${theme === "dark" ? text.light : text.dark}`}
-            >
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  onClick={toggleTheme}
+                  aria-label={`${text.themeLabel}: ${theme === "dark" ? text.light : text.dark}`}
+                >
+                  {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                </Button>
+              </>
+            )}
           </div>
         </header>
 
@@ -276,6 +326,8 @@ export function App() {
             players={players}
             selectedPackIds={selectedPackIds}
             spyCount={spyCount}
+            maxSpyCount={maxSpyCount}
+            showRules={!hasPlayed}
             canStartGame={canStartGame}
             minPlayerCount={MIN_PLAYER_COUNT}
             maxPlayerCount={MAX_PLAYER_COUNT}
@@ -304,7 +356,17 @@ export function App() {
           />
         )}
 
-        {phase === "point" && <PointSection text={text} onTick={buzz} onShowResult={() => setPhase("result")} />}
+        {phase === "point" && round && (
+          <PointSection
+            text={text}
+            starterName={displayPlayerName(
+              round.players[round.starterPlayerIndex].name,
+              round.starterPlayerIndex,
+            )}
+            onTick={buzz}
+            onShowResult={() => setPhase("result")}
+          />
+        )}
 
         {phase === "result" && round && (
           <ResultSection
@@ -317,6 +379,8 @@ export function App() {
           />
         )}
       </div>
+
+      {isQuitting && <QuitDialog text={text} onCancel={() => setIsQuitting(false)} onConfirm={endToSetup} />}
     </main>
   );
 }
